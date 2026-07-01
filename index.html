@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SamBook — Modern E-Bookshop</title>
+<meta name="description" content="Browse, search, and purchase digital books. A premium e-bookshop experience.">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        primary: { DEFAULT:'#1E3A8A', light:'#2563EB', dark:'#172554', 50:'#EFF6FF',100:'#DBEAFE',200:'#BFDBFE' },
+        accent: { DEFAULT:'#F59E0B', light:'#FCD34D', dark:'#D97706' },
+        surface: { DEFAULT:'#F8FAFC', card:'#FFFFFF', muted:'#F1F5F9' },
+        ink: { DEFAULT:'#0F172A', light:'#475569', muted:'#94A3B8' }
+      },
+      fontFamily: { poppins:['Poppins','sans-serif'] }
+    }
+  }
+}
+</script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body { font-family:'Poppins',sans-serif; background:#F8FAFC; color:#0F172A; margin:0; overflow-x:hidden; }
+  ::-webkit-scrollbar { width:8px; }
+  ::-webkit-scrollbar-track { background:#F1F5F9; }
+  ::-webkit-scrollbar-thumb { background:#94A3B8; border-radius:4px; }
+  ::-webkit-scrollbar-thumb:hover { background:#64748B; }
+
+  /* Page transition */
+  .page-enter { animation: pageIn .35s ease-out; }
+  @keyframes pageIn { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+
+  /* Hero floating orbs */
+  .hero-orb { position:absolute; border-radius:50%; filter:blur(80px); opacity:.35; animation: orbFloat 8s ease-in-out infinite; }
+  .hero-orb:nth-child(2) { animation-delay:-3s; animation-duration:10s; }
+  .hero-orb:nth-child(3) { animation-delay:-5s; animation-duration:12s; }
+  @keyframes orbFloat {
+    0%,100% { transform:translate(0,0) scale(1); }
+    33% { transform:translate(30px,-20px) scale(1.05); }
+    66% { transform:translate(-20px,15px) scale(.95); }
+  }
+
+  /* Book card hover */
+  .book-card { transition: transform .3s ease, box-shadow .3s ease; }
+  .book-card:hover { transform:translateY(-6px); box-shadow:0 20px 40px rgba(30,58,138,.12); }
+  .book-card .card-actions { opacity:0; transform:translateY(8px); transition: all .3s ease; }
+  .book-card:hover .card-actions { opacity:1; transform:translateY(0); }
+
+  /* Cover image overlay */
+  .cover-overlay { background:linear-gradient(to top, rgba(30,58,138,.6) 0%, transparent 50%); }
+
+  /* Button gradient hover */
+  .btn-primary { background:linear-gradient(135deg,#1E3A8A,#2563EB); transition:all .3s ease; }
+  .btn-primary:hover { background:linear-gradient(135deg,#172554,#1E3A8A); transform:translateY(-1px); box-shadow:0 6px 20px rgba(30,58,138,.3); }
+  .btn-accent { background:linear-gradient(135deg,#F59E0B,#D97706); transition:all .3s ease; }
+  .btn-accent:hover { background:linear-gradient(135deg,#D97706,#B45309); transform:translateY(-1px); box-shadow:0 6px 20px rgba(245,158,11,.3); }
+
+  /* Toast animation */
+  .toast-enter { animation: toastIn .4s ease-out; }
+  .toast-exit { animation: toastOut .3s ease-in forwards; }
+  @keyframes toastIn { from { opacity:0; transform:translateX(100%); } to { opacity:1; transform:translateX(0); } }
+  @keyframes toastOut { from { opacity:1; transform:translateX(0); } to { opacity:0; transform:translateX(100%); } }
+
+  /* Modal */
+  .modal-backdrop { animation: fadeIn .2s ease; }
+  .modal-content { animation: modalIn .3s ease-out; }
+  @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+  @keyframes modalIn { from { opacity:0; transform:scale(.95) translateY(10px); } to { opacity:1; transform:scale(1) translateY(0); } }
+
+  /* Category card */
+  .cat-card { transition: all .3s ease; }
+  .cat-card:hover { transform:translateY(-4px); box-shadow:0 12px 30px rgba(30,58,138,.1); border-color:#2563EB; }
+
+  /* Sidebar link */
+  .sidebar-link { transition: all .2s ease; }
+  .sidebar-link:hover, .sidebar-link.active { background:#EFF6FF; color:#1E3A8A; border-right:3px solid #2563EB; }
+
+  /* Search dropdown */
+  .search-dropdown { max-height:400px; overflow-y:auto; }
+
+  /* Counter animation */
+  .stat-card { transition: transform .2s ease; }
+  .stat-card:hover { transform:translateY(-2px); }
+
+  /* Mobile menu */
+  .mobile-menu { transition: transform .3s ease, opacity .3s ease; }
+  .mobile-menu.closed { transform:translateX(100%); opacity:0; pointer-events:none; }
+  .mobile-menu.open { transform:translateX(0); opacity:1; pointer-events:all; }
+
+  /* Input focus */
+  input:focus, select:focus, textarea:focus { outline:none; border-color:#2563EB; box-shadow:0 0 0 3px rgba(37,99,235,.15); }
+
+  /* Pulse dot */
+  .pulse-dot { animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:.4; } }
+
+  /* Skeleton loading */
+  .skeleton { background: linear-gradient(90deg,#E2E8F0 25%,#F1F5F9 50%,#E2E8F0 75%); background-size:200% 100%; animation:shimmer 1.5s infinite; border-radius:8px; }
+  @keyframes shimmer { 0% { background-position:200% 0; } 100% { background-position:-200% 0; } }
+
+  /* Pagination button */
+  .page-btn { transition: all .2s ease; }
+  .page-btn:hover:not(.active):not(:disabled) { background:#EFF6FF; color:#1E3A8A; }
+  .page-btn.active { background:#1E3A8A; color:white; }
+  .page-btn:disabled { opacity:.4; cursor:not-allowed; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration:0.01ms !important; transition-duration:0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast-container" class="fixed top-4 right-4 z-[9999] flex flex-col gap-3 pointer-events-none" style="max-width:380px;"></div>
+<div id="modal-root"></div>
+
+<script>
+// ===================== DEFAULT DATA =====================
+const DEFAULT_CATEGORIES = [
+  {id:1,name:'Computer Science'},{id:2,name:'Information Technology'},{id:3,name:'Programming'},
+  {id:4,name:'Artificial Intelligence'},{id:5,name:'Networking'},{id:6,name:'Cyber Security'},
+  {id:7,name:'Mathematics'},{id:8,name:'Engineering'},{id:9,name:'Business'},
+  {id:10,name:'Accounting'},{id:11,name:'Economics'},{id:12,name:'Education'},
+  {id:13,name:'Medical'},{id:14,name:'Nursing'},{id:15,name:'Law'},
+  {id:16,name:'Literature'},{id:17,name:'Religion'},{id:18,name:'History'},
+  {id:19,name:'Biography'},{id:20,name:'Children'},{id:21,name:'Novels'},
+  {id:22,name:'Research Papers'},{id:23,name:'Others'}
+];
+
+const DEFAULT_BOOKS = [
+  {id:1,title:'Python Programming Fundamentals',author:'John Mitchell',description:'A comprehensive guide to Python programming covering basics to advanced concepts including OOP, file handling, and web scraping. Perfect for beginners and intermediate developers looking to strengthen their Python skills.',isbn:'978-0-13-468599-1',publisher:'TechPress Publications',year:2024,pages:452,category_id:3,cover_seed:'pybook1',price_ssp:15000,featured:false,bestseller:true,new_arrival:false,archived:false},
+  {id:2,title:'Advanced JavaScript Patterns',author:'Sarah Chen',description:'Master modern JavaScript design patterns including Module, Observer, Prototype, and Reactive patterns. Covers ES2024 features, async patterns, and real-world application architecture.',isbn:'978-1-492-05066-3',publisher:'CodeCraft Books',year:2024,pages:380,category_id:3,cover_seed:'jsbook2',price_ssp:18000,featured:false,bestseller:false,new_arrival:false,archived:false},
+  {id:3,title:'Data Structures in C++',author:'Robert Kumar',description:'Detailed coverage of data structures including arrays, linked lists, trees, graphs, and hash tables. Each concept is explained with C++ implementations and complexity analysis.',isbn:'978-0-13-397144-8',publisher:'Academic Computing Press',year:2023,pages:520,category_id:3,cover_seed:'cppbook3',price_ssp:20000,featured:false,bestseller:false,new_arrival:false,archived:false},
+  {id:4,title:'Full-Stack Web Development',author:'Emily Parker',description:'Build modern web applications from scratch using React, Node.js, Express, and MongoDB. Includes deployment strategies, testing, and real-world project building.',isbn:'978-1-617-29542-6',publisher:'WebDev Academy',year:2024,pages:610,category_id:3,cover_seed:'fullstack4',price_ssp:22000,featured:false,bestseller:false,new_arrival:true,archived:false},
+  {id:5,title:'Computer Networking Fundamentals',author:'David Tanenbaum',description:'Clear and comprehensive introduction to computer networking. Covers OSI and TCP/IP models, routing, switching, wireless networks, and network security fundamentals.',isbn:'978-0-13-359414-0',publisher:'NetWorks Publishing',year:2023,pages:480,category_id:5,cover_seed:'network5',price_ssp:16000,featured:false,bestseller:false,new_arrival:false,archived:false},
+  {id:6,title:'Cyber Security Essentials',author:'Maria Gonzalez',description:'Understand the fundamentals of cybersecurity including threat analysis, encryption, firewalls, intrusion detection, and incident response. Practical examples and lab exercises included.',isbn:'978-1-119-60576-7',publisher:'SecureIT Press',year:2024,pages:390,category_id:6,cover_seed:'cyber6',price_ssp:19000,featured:false,bestseller:false,new_arrival:false,archived:false},
+  {id:7,title:'Artificial Intelligence: A Modern Approach',author:'James Stuart',description:'The definitive textbook on AI covering search algorithms, knowledge representation, machine learning, natural language processing, robotics, and computer vision. University-level textbook.',isbn:'978-0-13-461099-3',publisher:'Intelligence Press',year:2024,pages:1152,category_id:4,cover_seed:'aibook7',price_ssp:25000,featured:true,bestseller:true,new_arrival:false,archived:false},
+  {id:8,title:'Machine Learning with Python',author:'Linda Zhang',description:'Practical machine learning guide using scikit-learn, TensorFlow, and PyTorch. Covers supervised, unsupervised, and reinforcement learning with hands-on projects.',isbn:'978-1-492-03264-5',publisher:'DataScience Publications',year:2024,pages:445,category_id:4,cover_seed:'mlbook8',price_ssp:23000,featured:false,bestseller:false,new_arrival:true,archived:false},
+  {id:9,title:'Introduction to Algorithms',author:'Thomas Cormen',description:'The classic algorithms textbook covering sorting, searching, graph algorithms, dynamic programming, and NP-completeness. Widely used in university computer science programs worldwide.',isbn:'978-0-262-03384-8',publisher:'MIT Press',year:2022,pages:1312,category_id:1,cover_seed:'algo9',price_ssp:28000,featured:true,bestseller:true,new_arrival:false,archived:false},
+  {id:10,title:'Database Systems: The Complete Book',author:'Hector Garcia-Molina',description:'Comprehensive coverage of database concepts including relational model, SQL, query processing, transaction management, and distributed databases.',isbn:'978-0-13-397077-9',publisher:'Pearson Education',year:2023,pages:1140,category_id:1,cover_seed:'dbbook10',price_ssp:24000,featured:false,bestseller:false,new_arrival:false,archived:false},
+  {id:11,title:'Operating System Concepts',author:'Abraham Silberschatz',description:'The "dinosaur book" covering processes, memory management, file systems, I/O systems, and distributed systems. Essential reading for computer science students.',isbn:'978-1-119-80888-4',publisher:'Wiley Publishing',year:2023,pages:976,category_id:1,cover_seed:'osbook11',price_ssp:21000,featured:false,bestseller:false,new_arrival:false,archived:false},
+  {id:12,title:'Business Strategy for Leaders',author:'Michael Porter',description:'Master competitive strategy with frameworks for industry analysis, competitive advantage, and strategic positioning. Essential reading for MBA students and business leaders.',isbn:'978-0-684-84148-9',publisher:'Harvard Business Review Press',year:2022,pages:336,category_id:9,cover_seed:'bizbook12',price_ssp:12000,featured:false,bestseller:true,new_arrival:false,archived:false},
+  {id:13,title:'Financial Accounting Principles',author:'Patricia Weygandt',description:'Clear introduction to financial accounting covering the accounting cycle, financial statements, internal control, and accounting for assets and liabilities.',isbn:'978-1-119-74324-0',publisher:'Wiley Finance',year:2023,pages:824,category_id:10,cover_seed:'account13',price_ssp:14000,featured:false,bestseller:false,new_arrival:false,archived:false},
+  {id:14,title:'Macroeconomics Today',author:'Roger Arnold',description:'Understand the big picture of economics including GDP, inflation, unemployment, fiscal policy, monetary policy, and international trade with real-world examples.',isbn:'978-0-13-588725-7',publisher:'McGraw-Hill Education',year:2023,pages:560,category_id:11,cover_seed:'econ14',price_ssp:13000,featured:false,bestseller:false,new_arrival:false,archived:false},
+  {id:15,title:'Calculus: Early Transcendentals',author:'James Stewart',description:'The most widely used calculus textbook. Covers limits, derivatives, integrals, series, and multivariable calculus with thousands of practice problems.',isbn:'978-1-285-74155-0',publisher:'Cengage Learning',year:2022,pages:1368,category_id:7,cover_seed:'calc15',price_ssp:20000,featured:false,bestseller:false,new_arrival:false,archived:false},
+  {id:16,title:'Linear Algebra and Its Applications',author:'David Lay',description:'Accessible introduction to linear algebra covering vector spaces, linear transformations, eigenvalues, and applications in data science and engineering.',isbn:'978-0-321-98238-4',publisher:'Pearson Education',year:2022,pages:576,category_id:7,cover_seed:'linalg16',price_ssp:18000,featured:false,bestseller:false,new_arrival:false,archived:false},
+  {id:17,title:'Mechanical Engineering Design',author:'Richard Budynas',description:'Comprehensive guide to mechanical design covering stress analysis, fatigue, shafts, bearings, gears, springs, and fasteners with practical design projects.',isbn:'978-0-07-339820-4',publisher:'McGraw-Hill Education',year:2023,pages:1080,category_id:8,cover_seed:'mech17',price_ssp:26000,featured:false,bestseller:false,new_arrival:false,archived:false},
+  {id:18,title:'Modern Educational Psychology',author:'Anita Woolfolk',description:'Explores learning theories, cognitive development, motivation, classroom management, and assessment. Essential for teachers and education students.',isbn:'978-0-13-524054-0',publisher:'Pearson Education',year:2023,pages:624,category_id:12,cover_seed:'edupsy18',price_ssp:11000,featured:false,bestseller:false,new_arrival:false,archived:false},
+  {id:19,title:'Human Anatomy & Physiology',author:'Elaine Marieb',description:'Detailed exploration of human body systems with stunning illustrations. Covers cells, tissues, and all organ systems with clinical applications.',isbn:'978-0-13-475636-3',publisher:'Pearson Education',year:2022,pages:1264,category_id:13,cover_seed:'anatomy19',price_ssp:30000,featured:true,bestseller:false,new_arrival:false,archived:false},
+  {id:20,title:'Fundamentals of Nursing',author:'Patricia Potter',description:'Complete nursing textbook covering patient care, safety, infection control, medication administration, and clinical skills with evidence-based practice.',isbn:'978-0-323-73077-6',publisher:'Elsevier Health Sciences',year:2023,pages:1520,category_id:14,cover_seed:'nurse20',price_ssp:22000,featured:false,bestseller:false,new_arrival:false,archived:false},
+  {id:21,title:'Introduction to International Law',author:'Malcolm Shaw',description:'Comprehensive overview of international law covering treaties, state sovereignty, human rights, international criminal law, and dispute resolution.',isbn:'978-1-108-71255-4',publisher:'Cambridge University Press',year:2023,pages:920,category_id:15,cover_seed:'intlaw21',price_ssp:17000,featured:false,bestseller:false,new_arrival:false,archived:false},
+  {id:22,title:'The Great Gatsby',author:'F. Scott Fitzgerald',description:'A masterpiece of American literature set in the Jazz Age. Follow Nick Carraway as he becomes entangled in the mysterious world of his wealthy neighbor Jay Gatsby.',isbn:'978-0-7432-7356-5',publisher:'Scribner',year:1925,pages:180,category_id:21,cover_seed:'gatsby22',price_ssp:5000,featured:true,bestseller:true,new_arrival:false,archived:false},
+  {id:23,title:'To Kill a Mockingbird',author:'Harper Lee',description:'A timeless novel about racial injustice in the American South through the eyes of young Scout Finch. Her father Atticus defends a Black man falsely accused of a crime.',isbn:'978-0-06-112008-4',publisher:'HarperCollins',year:1960,pages:281,category_id:21,cover_seed:'mocking23',price_ssp:5000,featured:false,bestseller:true,new_arrival:false,archived:false},
+  {id:24,title:'Things Fall Apart',author:'Chinua Achebe',description:'The groundbreaking African novel depicting the arrival of colonialism in a Nigerian village and its devastating impact on traditional Igbo society and culture.',isbn:'978-0-385-47454-2',publisher:'Anchor Books',year:1959,pages:209,category_id:16,cover_seed:'things24',price_ssp:6000,featured:false,bestseller:false,new_arrival:false,archived:false},
+  {id:25,title:'A History of South Sudan',author:'Douglas Johnson',description:'Definitive history of South Sudan from pre-colonial times through the civil wars to independence. Essential reading for understanding the world\'s newest nation.',isbn:'978-1-108-45779-1',publisher:'Cambridge University Press',year:2023,pages:340,category_id:18,cover_seed:'southsud25',price_ssp:15000,featured:false,bestseller:false,new_arrival:false,archived:false},
+  {id:26,title:'Steve Jobs: The Biography',author:'Walter Isaacson',description:'The authorized biography of Apple\'s co-founder based on over forty interviews with Jobs. A revealing portrait of a creative genius who revolutionized technology.',isbn:'978-1-4516-4853-9',publisher:'Simon & Schuster',year:2011,pages:656,category_id:19,cover_seed:'jobs26',price_ssp:12000,featured:false,bestseller:false,new_arrival:false,archived:false},
+  {id:27,title:'The Little Prince',author:'Antoine de Saint-Exupery',description:'A beloved classic about a young prince who travels from planet to planet learning about love, friendship, and what truly matters in life. Illustrated by the author.',isbn:'978-0-15-601219-5',publisher:'Harcourt',year:1943,pages:96,category_id:20,cover_seed:'prince27',price_ssp:4000,featured:false,bestseller:false,new_arrival:false,archived:false},
+  {id:28,title:'Research Methodology: A Guide',author:'C.R. Kothari',description:'Step-by-step guide to research methods covering problem formulation, research design, data collection, sampling, hypothesis testing, and report writing.',isbn:'978-0-13-605547-0',publisher:'New Age International',year:2022,pages:418,category_id:22,cover_seed:'research28',price_ssp:10000,featured:false,bestseller:false,new_arrival:false,archived:false},
+  {id:29,title:'Deep Learning with TensorFlow',author:'Adeleke Ogunleye',description:'Hands-on deep learning guide using TensorFlow and Keras. Build neural networks, CNNs, RNNs, and GANs with practical projects in computer vision and NLP.',isbn:'978-1-801-07520-1',publisher:'Packt Publishing',year:2024,pages:488,category_id:4,cover_seed:'deepl29',price_ssp:24000,featured:false,bestseller:false,new_arrival:true,archived:false},
+  {id:30,title:'Cloud Computing Architecture',author:'Kevin Williams',description:'Comprehensive guide to cloud computing covering IaaS, PaaS, SaaS, containerization, microservices, serverless architecture, and multi-cloud strategies.',isbn:'978-1-4842-8410-2',publisher:'Apress',year:2024,pages:420,category_id:2,cover_seed:'cloud30',price_ssp:19000,featured:false,bestseller:false,new_arrival:true,archived:false}
+];
+
+const DEFAULT_RATES = [
+  {id:1,currency:'USD',rate:1500,symbol:'$'},
+  {id:2,currency:'UGX',rate:0.4,symbol:'USh'},
+  {id:3,currency:'KES',rate:12,symbol:'KSh'}
+];
+
+const ADMIN_CREDENTIALS = { email:'admin@bookvault.com', password:'admin123' };
+
+// ===================== DATA STORE =====================
+class DataStore {
+  constructor() {
+    this._load();
+  }
+  _load() {
+    if (!localStorage.getItem('bv_initialized')) {
+      localStorage.setItem('bv_categories', JSON.stringify(DEFAULT_CATEGORIES));
+      localStorage.setItem('bv_books', JSON.stringify(DEFAULT_BOOKS));
+      localStorage.setItem('bv_rates', JSON.stringify(DEFAULT_RATES));
+      localStorage.setItem('bv_initialized', 'true');
+    }
+    this.categories = JSON.parse(localStorage.getItem('bv_categories')) || [...DEFAULT_CATEGORIES];
+    this.books = JSON.parse(localStorage.getItem('bv_books')) || [...DEFAULT_BOOKS];
+    this.rates = JSON.parse(localStorage.getItem('bv_rates')) || [...DEFAULT_RATES];
+  }
+  _save(key) {
+    localStorage.setItem('bv_' + key, JSON.stringify(this[key]));
+  }
+  resetData() {
+    localStorage.removeItem('bv_initialized');
+    this._load();
+  }
+  // Books
+  getActiveBooks() { return this.books.filter(b => !b.archived); }
+  getBookById(id) { return this.books.find(b => b.id === id); }
+  getFeaturedBooks() { return this.getActiveBooks().filter(b => b.featured); }
+  getBestsellers() { return this.getActiveBooks().filter(b => b.bestseller); }
+  getNewArrivals() { return this.getActiveBooks().filter(b => b.new_arrival); }
+  getBooksByCategory(catId) { return this.getActiveBooks().filter(b => b.category_id === catId); }
+  searchBooks(query) {
+    const q = query.toLowerCase().trim();
+    if (!q) return [];
+    return this.getActiveBooks().filter(b =>
+      b.title.toLowerCase().includes(q) ||
+      b.author.toLowerCase().includes(q) ||
+      this.getCategoryName(b.category_id).toLowerCase().includes(q) ||
+      (b.isbn && b.isbn.includes(q))
+    );
+  }
+  addBook(book) { book.id = Math.max(0,...this.books.map(b=>b.id))+1; book.archived=false; this.books.push(book); this._save('books'); return book; }
+  updateBook(id, data) { const i=this.books.findIndex(b=>b.id===id); if(i>=0){Object.assign(this.books[i],data);this._save('books');} }
+  deleteBook(id) { this.books=this.books.filter(b=>b.id!==id); this._save('books'); }
+  archiveBook(id) { const b=this.getBookById(id); if(b){b.archived=!b.archived;this._save('books');} }
+  // Categories
+  getCategoryName(id) { const c=this.categories.find(c=>c.id===id); return c?c.name:'Uncategorized'; }
+  getCategoryCount(id) { return this.getActiveBooks().filter(b=>b.category_id===id).length; }
+  getPopulatedCategories() { return this.categories.filter(c => this.getCategoryCount(c.id)>0); }
+  addCategory(name) { const id=Math.max(0,...this.categories.map(c=>c.id))+1; this.categories.push({id,name}); this._save('categories'); return id; }
+  updateCategory(id,name) { const c=this.categories.find(c=>c.id===id); if(c){c.name=name;this._save('categories');} }
+  deleteCategory(id) { this.categories=this.categories.filter(c=>c.id!==id); this._save('categories'); }
+  // Rates
+  getRate(currency) { const r=this.rates.find(r=>r.currency===currency); return r?r:null; }
+  updateRate(currency,rate) { const r=this.getRate(currency); if(r){r.rate=rate;this._save('rates');} }
+  convertPrice(ssp, currency) {
+    if (currency==='SSP') return {value:ssp,symbol:'SSP'};
+    const r=this.getRate(currency);
+    if(!r||r.rate<=0) return {value:ssp,symbol:'SSP'};
+    return {value:Math.round(ssp/r.rate), symbol:r.symbol};
+  }
+  formatPrice(ssp, currency='SSP') {
+    const c=this.convertPrice(ssp,currency);
+    return `${c.symbol} ${c.value.toLocaleString()}`;
+  }
+}
+
+const store = new DataStore();
+
+// ===================== UTILITIES =====================
+function sanitize(str) { const d=document.createElement('div'); d.textContent=str; return d.innerHTML; }
+function debounce(fn,ms) { let t; return (...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms);}; }
+function getCoverUrl(seed,w=300,h=400) { return `https://picsum.photos/seed/${seed}/${w}/${h}.jpg`; }
+function truncate(str,len=80) { return str.length>len ? str.slice(0,len)+'...' : str; }
+
+// ===================== STATE =====================
+const state = {
+  currentPage:'home',
+  currentBookId:null,
+  searchQuery:'',
+  selectedCategory:null,
+  selectedCurrency:'SSP',
+  adminPage:'dashboard',
+  adminLoggedIn:false,
+  mobileMenuOpen:false,
+  searchDropdownOpen:false,
+  editingBook:null,
+  editingCategory:null,
+  pagination:{page:1,perPage:12},
+  adminBookPagination:{page:1,perPage:8}
+};
+
+// ===================== TOAST =====================
+function showToast(message, type='success') {
+  const container = document.getElementById('toast-container');
+  const colors = { success:'bg-emerald-600', error:'bg-red-600', warning:'bg-amber-600', info:'bg-blue-600' };
+  const icons = { success:'fa-check-circle', error:'fa-times-circle', warning:'fa-exclamation-triangle', info:'fa-info-circle' };
+  const el = document.createElement('div');
+  el.className = `toast-enter pointer-events-auto flex items-center gap-3 px-5 py-3.5 rounded-xl text-white text-sm font-medium shadow-xl ${colors[type]||colors.info}`;
+  el.innerHTML = `<i class="fas ${icons[type]||icons.info}"></i><span>${sanitize(message)}</span>`;
+  container.appendChild(el);
+  setTimeout(()=>{ el.classList.remove('toast-enter'); el.classList.add('toast-exit'); setTimeout(()=>el.remove(),300); },3000);
+}
+
+// ===================== MODAL =====================
+function showModal(content, options={}) {
+  const root = document.getElementById('modal-root');
+  const maxWidth = options.wide ? 'max-w-3xl' : 'max-w-lg';
+  root.innerHTML = `
+    <div class="modal-backdrop fixed inset-0 bg-black/50 z-[9000] flex items-center justify-center p-4" onclick="if(event.target===this)closeModal()">
+      <div class="modal-content bg-white rounded-2xl shadow-2xl w-full ${maxWidth} max-h-[90vh] overflow-y-auto">
+        ${content}
+      </div>
+    </div>`;
+}
+function closeModal() { document.getElementById('modal-root').innerHTML=''; }
+
+// ===================== COMPONENTS =====================
+function renderNavbar() {
+  const adminLink = state.adminLoggedIn
+    ? `<a href="#/admin/dashboard" class="text-sm font-medium text-ink-light hover:text-primary transition"><i class="fas fa-tachometer-alt mr-1"></i>Admin</a>`
+    : `<a href="#/admin" class="text-sm font-medium text-ink-light hover:text-primary transition"><i class="fas fa-lock mr-1"></i>Admin</a>`;
+  return `
+  <nav class="sticky top-0 z-50 bg-white/80 backdrop-blur-xl border-b border-slate-200/60" role="navigation" aria-label="Main navigation">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <!-- Logo -->
+        <a href="#/" class="flex items-center gap-2.5 flex-shrink-0">
+          <div class="w-9 h-9 rounded-xl btn-primary flex items-center justify-center">
+            <i class="fas fa-book-open text-white text-sm"></i>
+          </div>
+          <span class="text-xl font-bold text-primary">Sam<span class="text-accent">Book</span></span>
+        </a>
+        <!-- Desktop Nav -->
+        <div class="hidden md:flex items-center gap-6">
+          <a href="#/" class="text-sm font-medium text-ink-light hover:text-primary transition">Home</a>
+          <a href="#/books" class="text-sm font-medium text-ink-light hover:text-primary transition">Books</a>
+          <a href="#/books?view=categories" class="text-sm font-medium text-ink-light hover:text-primary transition">Categories</a>
+          ${adminLink}
+        </div>
+        <!-- Search -->
+        <div class="hidden sm:block relative flex-1 max-w-xs mx-4" id="search-wrapper">
+          <div class="relative">
+            <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted text-sm"></i>
+            <input type="text" id="search-input" placeholder="Search books, authors..."
+              class="w-full pl-10 pr-4 py-2 text-sm bg-surface-muted border border-slate-200 rounded-xl focus:bg-white transition"
+              value="${sanitize(state.searchQuery)}" autocomplete="off" aria-label="Search books">
+          </div>
+          <div id="search-dropdown" class="search-dropdown absolute top-full left-0 right-0 mt-2 bg-white rounded-xl shadow-2xl border border-slate-100 hidden z-50"></div>
+        </div>
+        <!-- Mobile menu button -->
+        <button class="md:hidden p-2 rounded-lg hover:bg-slate-100 transition" onclick="toggleMobileMenu()" aria-label="Toggle menu">
+          <i class="fas fa-bars text-ink text-lg"></i>
+        </button>
+      </div>
+    </div>
+    <!-- Mobile menu -->
+    <div class="mobile-menu closed md:hidden fixed inset-y-0 right-0 w-72 bg-white shadow-2xl z-50 p-6 flex flex-col gap-4" id="mobile-menu">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-lg font-bold text-primary">Menu</span>
+        <button onclick="toggleMobileMenu()" class="p-2 rounded-lg hover:bg-slate-100" aria-label="Close menu"><i class="fas fa-times text-ink"></i></button>
+      </div>
+      <div class="relative mb-2">
+        <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted text-sm"></i>
+        <input type="text" id="mobile-search-input" placeholder="Search books..."
+          class="w-full pl-10 pr-4 py-2.5 text-sm bg-surface-muted border border-slate-200 rounded-xl" autocomplete="off" aria-label="Search books mobile">
+      </div>
+      <a href="#/" onclick="toggleMobileMenu()" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-primary-50 text-ink hover:text-primary transition font-medium"><i class="fas fa-home w-5 text-center"></i>Home</a>
+      <a href="#/books" onclick="toggleMobileMenu()" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-primary-50 text-ink hover:text-primary transition font-medium"><i class="fas fa-book w-5 text-center"></i>Books</a>
+      <a href="#/books?view=categories" onclick="toggleMobileMenu()" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-primary-50 text-ink hover:text-primary transition font-medium"><i class="fas fa-th-large w-5 text-center"></i>Categories</a>
+      <a href="#/admin" onclick="toggleMobileMenu()" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-primary-50 text-ink hover:text-primary transition font-medium"><i class="fas fa-lock w-5 text-center"></i>Admin</a>
+    </div>
+  </nav>`;
+}
+
+function renderFooter() {
+  const popCats = store.getPopulatedCategories().slice(0,8);
+  return `
+  <footer class="bg-primary-dark text-white mt-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
+        <div>
+          <div class="flex items-center gap-2.5 mb-4">
+            <div class="w-9 h-9 rounded-xl bg-primary-light flex items-center justify-center"><i class="fas fa-book-open text-white text-sm"></i></div>
+            <span class="text-xl font-bold">Sam<span class="text-accent">Book</span></span>
+          </div>
+          <p class="text-blue-200 text-sm leading-relaxed">Your premium destination for digital books. Browse, discover, and purchase quality e-books across all categories.</p>
+        </div>
+        <div>
+          <h4 class="font-semibold text-accent mb-4">Quick Links</h4>
+          <ul class="space-y-2.5 text-sm text-blue-200">
+            <li><a href="#/" class="hover:text-white transition">Home</a></li>
+            <li><a href="#/books" class="hover:text-white transition">All Books</a></li>
+            <li><a href="#/books?view=categories" class="hover:text-white transition">Categories</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="font-semibold text-accent mb-4">Popular Categories</h4>
+          <ul class="space-y-2.5 text-sm text-blue-200">
+            ${popCats.map(c=>`<li><a href="#/books?category=${c.id}" class="hover:text-white transition">${sanitize(c.name)}</a></li>`).join('')}
+          </ul>
+        </div>
+        <div>
+          <h4 class="font-semibold text-accent mb-4">Contact</h4>
+          <ul class="space-y-2.5 text-sm text-blue-200">
+            <li><i class="fas fa-envelope mr-2"></i>info@bookvault.com</li>
+            <li><i class="fas fa-phone mr-2"></i>+211 900 000 000</li>
+            <li><i class="fas fa-map-marker-alt mr-2"></i>Juba, South Sudan</li>
+          </ul>
+          <div class="flex gap-3 mt-4">
+            <a href="#" class="w-9 h-9 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center transition" aria-label="Facebook"><i class="fab fa-facebook-f text-sm"></i></a>
+            <a href="#" class="w-9 h-9 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center transition" aria-label="Twitter"><i class="fab fa-twitter text-sm"></i></a>
+            <a href="#" class="w-9 h-9 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center transition" aria-label="Instagram"><i class="fab fa-instagram text-sm"></i></a>
+          </div>
+        </div>
+      </div>
+      <div class="border-t border-white/10 mt-10 pt-6 text-center text-sm text-blue-300">
+        &copy; ${new Date().getFullYear()} SamBook. All rights reserved.
+      </div>
+    </div>
+  </footer>`;
+}
+
+function renderBookCard(book, size='normal') {
+  const isSmall = size==='small';
+  const price = store.formatPrice(book.price_ssp, state.selectedCurrency);
+  const catName = store.getCategoryName(book.category_id);
+  return `
+  <div class="book-card bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-100 cursor-pointer group" onclick="navigate('/book/${book.id}')">
+    <div class="relative ${isSmall?'h-44':'h-56'} overflow-hidden bg-slate-100">
+      <img src="${getCoverUrl(book.cover_seed, isSmall?200:300, isSmall?280:400)}" alt="${sanitize(book.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy">
+      <div class="cover-overlay absolute inset-0"></div>
+      ${book.bestseller?'<span class="absolute top-2.5 left-2.5 bg-accent text-white text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider">Bestseller</span>':''}
+      ${book.new_arrival?'<span class="absolute top-2.5 left-2.5 bg-emerald-500 text-white text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider">New</span>':''}
+      <div class="card-actions absolute bottom-3 left-3 right-3">
+        <button class="w-full btn-primary text-white text-xs font-semibold py-2.5 rounded-xl" onclick="event.stopPropagation();navigate('/book/${book.id}')">View Details</button>
+      </div>
+    </div>
+    <div class="p-4">
+      <span class="text-[11px] font-medium text-primary-light bg-primary-50 px-2 py-0.5 rounded-full">${sanitize(catName)}</span>
+      <h3 class="font-semibold text-ink mt-2 ${isSmall?'text-sm leading-tight':'text-base leading-snug'} line-clamp-2">${sanitize(book.title)}</h3>
+      <p class="text-ink-muted text-xs mt-1">${sanitize(book.author)}</p>
+      <div class="flex items-center justify-between mt-3">
+        <span class="font-bold text-primary text-sm">${price}</span>
+        <span class="text-ink-muted text-xs">${book.year}</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderBookGrid(books, size='normal') {
+  if(!books.length) return `<div class="col-span-full text-center py-16"><i class="fas fa-book-open text-4xl text-ink-muted mb-4"></i><p class="text-ink-muted text-lg">No books found</p></div>`;
+  return books.map(b=>renderBookCard(b,size)).join('');
+}
+
+function renderSectionHeader(title, link='', linkText='View All') {
+  return `
+  <div class="flex items-center justify-between mb-6">
+    <h2 class="text-2xl font-bold text-ink">${title}</h2>
+    ${link?`<a href="${link}" class="text-sm font-semibold text-primary-light hover:text-primary transition flex items-center gap-1.5">${linkText} <i class="fas fa-arrow-right text-xs"></i></a>`:''}
+  </div>`;
+}
+
+function renderCurrencySelector() {
+  const currencies = ['SSP','USD','UGX','KES'];
+  return `
+  <div class="flex items-center gap-2 flex-wrap">
+    <span class="text-xs font-medium text-ink-muted mr-1">Display as:</span>
+    ${currencies.map(c=>`
+      <label class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium cursor-pointer transition
+        ${state.selectedCurrency===c?'bg-primary text-white border-primary':'bg-white text-ink-light border-slate-200 hover:border-primary-light'}">
+        <input type="radio" name="currency" value="${c}" ${state.selectedCurrency===c?'checked':''} onchange="setCurrency('${c}')" class="sr-only">
+        ${c}
+      </label>
+    `).join('')}
+  </div>`;
+}
+
+function renderPagination(currentPage, totalPages, onPageChange) {
+  if(totalPages<=1) return '';
+  const pages = [];
+  for(let i=1;i<=totalPages;i++) {
+    if(i===1||i===totalPages||Math.abs(i-currentPage)<=1) pages.push(i);
+    else if(pages[pages.length-1]!=='...') pages.push('...');
+  }
+  return `
+  <div class="flex items-center justify-center gap-1.5 mt-8">
+    <button class="page-btn w-9 h-9 rounded-lg border border-slate-200 text-sm flex items-center justify-center" ${currentPage<=1?'disabled':''} onclick="${onPageChange}(${currentPage-1})"><i class="fas fa-chevron-left text-xs"></i></button>
+    ${pages.map(p=> p==='...'?'<span class="w-9 h-9 flex items-center justify-center text-ink-muted">...</span>'
+      :`<button class="page-btn w-9 h-9 rounded-lg border border-slate-200 text-sm font-medium ${p===currentPage?'active':''}" onclick="${onPageChange}(${p})">${p}</button>`).join('')}
+    <button class="page-btn w-9 h-9 rounded-lg border border-slate-200 text-sm flex items-center justify-center" ${currentPage>=totalPages?'disabled':''} onclick="${onPageChange}(${currentPage+1})"><i class="fas fa-chevron-right text-xs"></i></button>
+  </div>`;
+}
+
+// ===================== PAGES =====================
+function renderHomePage() {
+  const featured = store.getFeaturedBooks();
+  const bestsellers = store.getBestsellers().slice(0,8);
+  const newArrivals = store.getNewArrivals().slice(0,8);
+  const latest = store.getActiveBooks().slice(-8).reverse();
+  const popCats = store.getPopulatedCategories().slice(0,12);
+  const totalBooks = store.getActiveBooks().length;
+
+  return `
+  <!-- Hero -->
+  <section class="relative overflow-hidden bg-gradient-to-br from-primary-dark via-primary to-primary-light text-white py-20 sm:py-28">
+    <div class="hero-orb w-72 h-72 bg-accent top-10 -left-20"></div>
+    <div class="hero-orb w-96 h-96 bg-blue-400 bottom-0 right-0"></div>
+    <div class="hero-orb w-64 h-64 bg-emerald-400 top-1/2 left-1/2"></div>
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+      <div class="max-w-2xl">
+        <span class="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm text-accent text-xs font-semibold px-4 py-1.5 rounded-full mb-6">
+          <span class="w-1.5 h-1.5 rounded-full bg-accent pulse-dot"></span> Over ${totalBooks} Digital Books Available
+        </span>
+        <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-tight mb-5">
+          Discover Your Next <span class="text-accent">Great Read</span>
+        </h1>
+        <p class="text-blue-100 text-lg sm:text-xl leading-relaxed mb-8 max-w-lg">
+          Browse our curated collection of e-books across programming, science, business, literature, and more.
+        </p>
+        <div class="flex flex-wrap gap-3">
+          <a href="#/books" class="btn-accent text-primary-dark font-semibold px-7 py-3 rounded-xl inline-flex items-center gap-2 text-sm">
+            Browse Collection <i class="fas fa-arrow-right"></i>
+          </a>
+          <a href="#/books?view=categories" class="bg-white/10 backdrop-blur-sm hover:bg-white/20 text-white font-semibold px-7 py-3 rounded-xl inline-flex items-center gap-2 text-sm transition border border-white/20">
+            <i class="fas fa-th-large"></i> Categories
+          </a>
+        </div>
+      </div>
+      <!-- Stats -->
+      <div class="grid grid-cols-3 gap-4 mt-14 max-w-md">
+        <div class="bg-white/10 backdrop-blur-sm rounded-xl p-4 text-center border border-white/10">
+          <div class="text-2xl font-bold text-accent">${totalBooks}</div>
+          <div class="text-blue-200 text-xs mt-1">Books</div>
+        </div>
+        <div class="bg-white/10 backdrop-blur-sm rounded-xl p-4 text-center border border-white/10">
+          <div class="text-2xl font-bold text-accent">${store.categories.length}</div>
+          <div class="text-blue-200 text-xs mt-1">Categories</div>
+        </div>
+        <div class="bg-white/10 backdrop-blur-sm rounded-xl p-4 text-center border border-white/10">
+          <div class="text-2xl font-bold text-accent">${store.getPopulatedCategories().length}</div>
+          <div class="text-blue-200 text-xs mt-1">Active Topics</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <!-- Currency Selector -->
+    <div class="flex justify-end py-4">${renderCurrencySelector()}</div>
+
+    <!-- Featured Books -->
+    ${featured.length ? `
+    <section class="mb-14">
+      ${renderSectionHeader('Featured Books','#/books?filter=featured')}
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">${renderBookGrid(featured)}</div>
+    </section>` : ''}
+
+    <!-- Popular Categories -->
+    <section class="mb-14">
+      ${renderSectionHeader('Popular Categories','#/books?view=categories','All Categories')}
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
+        ${popCats.map(c=>`
+          <a href="#/books?category=${c.id}" class="cat-card bg-white rounded-xl p-5 border border-slate-100 text-center group">
+            <div class="w-12 h-12 rounded-xl bg-primary-50 text-primary flex items-center justify-center mx-auto mb-3 group-hover:bg-primary group-hover:text-white transition">
+              <i class="fas fa-folder-open"></i>
+            </div>
+            <h3 class="font-semibold text-sm text-ink leading-tight">${sanitize(c.name)}</h3>
+            <p class="text-ink-muted text-xs mt-1">${store.getCategoryCount(c.id)} books</p>
+          </a>
+        `).join('')}
+      </div>
+    </section>
+
+    <!-- Bestsellers -->
+    ${bestsellers.length ? `
+    <section class="mb-14">
+      ${renderSectionHeader('Best Sellers','#/books?filter=bestseller')}
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">${renderBookGrid(bestsellers)}</div>
+    </section>` : ''}
+
+    <!-- New Arrivals -->
+    ${newArrivals.length ? `
+    <section class="mb-14">
+      ${renderSectionHeader('New Arrivals','#/books?filter=new')}
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">${renderBookGrid(newArrivals)}</div>
+    </section>` : ''}
+
+    <!-- Latest Books -->
+    ${latest.length ? `
+    <section class="mb-8">
+      ${renderSectionHeader('Latest Books','#/books','Browse All')}
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">${renderBookGrid(latest)}</div>
+    </section>` : ''}
+  </div>`;
+}
+
+function renderBooksPage() {
+  const hash = window.location.hash;
+  const params = new URLSearchParams(hash.split('?')[1]||'');
+  const viewMode = params.get('view');
+  const catFilter = params.get('category');
+  const filterType = params.get('filter');
+
+  // Categories grid view
+  if(viewMode==='categories') {
+    const cats = store.categories;
+    return `
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 page-enter">
+      <div class="flex items-center justify-between mb-8 flex-wrap gap-4">
+        <div>
+          <h1 class="text-3xl font-bold text-ink">All Categories</h1>
+          <p class="text-ink-muted mt-1">${cats.length} categories available</p>
+        </div>
+        <div>${renderCurrencySelector()}</div>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+        ${cats.map(c=>`
+          <a href="#/books?category=${c.id}" class="cat-card bg-white rounded-xl p-6 border border-slate-100 text-center group">
+            <div class="w-14 h-14 rounded-2xl bg-primary-50 text-primary flex items-center justify-center mx-auto mb-4 group-hover:bg-primary group-hover:text-white transition text-lg">
+              <i class="fas fa-book"></i>
+            </div>
+            <h3 class="font-semibold text-ink text-sm leading-tight">${sanitize(c.name)}</h3>
+            <p class="text-ink-muted text-xs mt-1.5">${store.getCategoryCount(c.id)} book${store.getCategoryCount(c.id)!==1?'s':''}</p>
+          </a>
+        `).join('')}
+      </div>
+    </div>`;
+  }
+
+  // Filtered books
+  let books, title, subtitle;
+  if(catFilter) {
+    const catId = parseInt(catFilter);
+    books = store.getBooksByCategory(catId);
+    title = store.getCategoryName(catId);
+    subtitle = `${books.length} book${books.length!==1?'s':''} found`;
+  } else if(filterType==='featured') {
+    books = store.getFeaturedBooks();
+    title = 'Featured Books';
+    subtitle = `${books.length} books`;
+  } else if(filterType==='bestseller') {
+    books = store.getBestsellers();
+    title = 'Best Sellers';
+    subtitle = `${books.length} books`;
+  } else if(filterType==='new') {
+    books = store.getNewArrivals();
+    title = 'New Arrivals';
+    subtitle = `${books.length} books`;
+  } else {
+    books = store.getActiveBooks();
+    title = 'All Books';
+    subtitle = `${books.length} books available`;
+  }
+
+  // Apply search
+  if(state.searchQuery) {
+    const sq = state.searchQuery.toLowerCase();
+    books = books.filter(b=> b.title.toLowerCase().includes(sq)||b.author.toLowerCase().includes(sq));
+    subtitle = `${books.length} result${books.length!==1?'s':''} for "${sanitize(state.searchQuery)}"`;
+  }
+
+  // Pagination
+  const {page,perPage} = state.pagination;
+  const totalPages = Math.ceil(books.length/perPage);
+  const paged = books.slice((page-1)*perPage, page*perPage);
+
+  return `
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 page-enter">
+    <div class="flex items-start justify-between mb-8 flex-wrap gap-4">
+      <div>
+        <div class="flex items-center gap-2 text-sm text-ink-muted mb-1">
+          <a href="#/" class="hover:text-primary transition">Home</a> <i class="fas fa-chevron-right text-[10px]"></i>
+          <a href="#/books" class="hover:text-primary transition">Books</a>
+          ${catFilter?`<i class="fas fa-chevron-right text-[10px]"></i><span class="text-ink">${sanitize(title)}</span>`:''}
+        </div>
+        <h1 class="text-3xl font-bold text-ink">${title}</h1>
+        <p class="text-ink-muted mt-1">${subtitle}</p>
+      </div>
+      <div>${renderCurrencySelector()}</div>
+    </div>
+    <!-- Category filter bar -->
+    <div class="flex gap-2 flex-wrap mb-6">
+      <a href="#/books" class="px-4 py-2 rounded-xl text-xs font-semibold border transition ${!catFilter&&!filterType?'bg-primary text-white border-primary':'bg-white text-ink-light border-slate-200 hover:border-primary-light'}">All</a>
+      ${store.getPopulatedCategories().slice(0,10).map(c=>`
+        <a href="#/books?category=${c.id}" class="px-4 py-2 rounded-xl text-xs font-semibold border transition ${catFilter==c.id?'bg-primary text-white border-primary':'bg-white text-ink-light border-slate-200 hover:border-primary-light'}">${sanitize(c.name)}</a>
+      `).join('')}
+    </div>
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">
+      ${renderBookGrid(paged)}
+    </div>
+    ${renderPagination(page, totalPages, 'goToBooksPage')}
+  </div>`;
+}
+
+function renderBookDetailPage(bookId) {
+  const book = store.getBookById(parseInt(bookId));
+  if(!book) return `<div class="max-w-7xl mx-auto px-4 py-20 text-center"><h2 class="text-2xl font-bold text-ink mb-2">Book Not Found</h2><p class="text-ink-muted">The book you are looking for does not exist.</p><a href="#/books" class="btn-primary text-white px-6 py-2.5 rounded-xl text-sm font-semibold inline-block mt-4">Browse Books</a></div>`;
+  const price = store.formatPrice(book.price_ssp, state.selectedCurrency);
+  const catName = store.getCategoryName(book.category_id);
+  const related = store.getActiveBooks().filter(b=>b.category_id===book.category_id&&b.id!==book.id).slice(0,4);
+
+  return `
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 page-enter">
+    <div class="flex items-center gap-2 text-sm text-ink-muted mb-6">
+      <a href="#/" class="hover:text-primary transition">Home</a> <i class="fas fa-chevron-right text-[10px]"></i>
+      <a href="#/books" class="hover:text-primary transition">Books</a> <i class="fas fa-chevron-right text-[10px]"></i>
+      <a href="#/books?category=${book.category_id}" class="hover:text-primary transition">${sanitize(catName)}</a> <i class="fas fa-chevron-right text-[10px]"></i>
+      <span class="text-ink line-clamp-1">${sanitize(book.title)}</span>
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-10">
+      <!-- Cover -->
+      <div class="lg:col-span-1">
+        <div class="bg-white rounded-2xl shadow-lg border border-slate-100 p-6 sticky top-24">
+          <img src="${getCoverUrl(book.cover_seed,400,560)}" alt="${sanitize(book.title)}" class="w-full rounded-xl shadow-md">
+          ${book.bestseller?'<span class="inline-block mt-4 bg-accent text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">Bestseller</span>':''}
+          ${book.new_arrival?'<span class="inline-block mt-4 ml-2 bg-emerald-500 text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">New Arrival</span>':''}
+        </div>
+      </div>
+      <!-- Details -->
+      <div class="lg:col-span-2">
+        <span class="text-xs font-semibold text-primary-light bg-primary-50 px-3 py-1 rounded-full">${sanitize(catName)}</span>
+        <h1 class="text-3xl sm:text-4xl font-bold text-ink mt-3 leading-tight">${sanitize(book.title)}</h1>
+        <p class="text-ink-light text-lg mt-2">by <span class="font-semibold text-ink">${sanitize(book.author)}</span></p>
+
+        <!-- Price & Currency -->
+        <div class="mt-6 bg-surface-muted rounded-2xl p-6 border border-slate-100">
+          <div class="flex items-center justify-between flex-wrap gap-4">
+            <div>
+              <span class="text-xs text-ink-muted block mb-1">Price</span>
+              <span class="text-3xl font-bold text-primary" id="detail-price">${price}</span>
+            </div>
+            <div>${renderCurrencySelector()}</div>
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex flex-wrap gap-3 mt-6">
+          <button onclick="previewBook(${book.id})" class="flex items-center gap-2 bg-white border-2 border-primary text-primary font-semibold px-6 py-3 rounded-xl hover:bg-primary-50 transition text-sm">
+            <i class="fas fa-eye"></i> Preview
+          </button>
+          <button onclick="buyBook(${book.id})" class="btn-accent text-primary-dark font-semibold px-8 py-3 rounded-xl flex items-center gap-2 text-sm">
+            <i class="fas fa-shopping-cart"></i> Buy Now
+          </button>
+        </div>
+
+        <!-- Meta info -->
+        <div class="mt-8 grid grid-cols-2 sm:grid-cols-3 gap-4">
+          ${[
+            ['ISBN', book.isbn||'N/A'],
+            ['Publisher', book.publisher],
+            ['Year', book.year],
+            ['Pages', book.pages?book.pages+' pages':'N/A'],
+            ['Language', 'English'],
+            ['Format', 'Digital PDF']
+          ].map(([label,val])=>`
+            <div class="bg-white rounded-xl p-4 border border-slate-100">
+              <span class="text-[11px] text-ink-muted uppercase tracking-wider font-medium">${label}</span>
+              <p class="text-sm font-semibold text-ink mt-0.5">${sanitize(String(val))}</p>
+            </div>
+          `).join('')}
+        </div>
+
+        <!-- Description -->
+        <div class="mt-8">
+          <h2 class="text-xl font-bold text-ink mb-3">Description</h2>
+          <p class="text-ink-light leading-relaxed">${sanitize(book.description)}</p>
+        </div>
+
+        <!-- Related -->
+        ${related.length?`
+        <div class="mt-10">
+          <h2 class="text-xl font-bold text-ink mb-5">Related Books</h2>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">${related.map(b=>renderBookCard(b,'small')).join('')}</div>
+        </div>`:''}
+      </div>
+    </div>
+  </div>`;
+}
+
+// ===================== ADMIN PAGES =====================
+function renderAdminLogin() {
+  return `
+  <div class="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary-dark via-primary to-primary-light p-4 page-enter">
+    <div class="hero-orb w-72 h-72 bg-accent top-20 -left-20"></div>
+    <div class="hero-orb w-96 h-96 bg-blue-400 bottom-0 right-0"></div>
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-8 relative z-10">
+      <div class="text-center mb-8">
+        <div class="w-14 h-14 rounded-2xl btn-primary flex items-center justify-center mx-auto mb-4">
+          <i class="fas fa-shield-alt text-white text-xl"></i>
+        </div>
+        <h1 class="text-2xl font-bold text-ink">Admin Login</h1>
+        <p class="text-ink-muted text-sm mt-1">Sign in to manage your bookshop</p>
+      </div>
+      <form onsubmit="handleAdminLogin(event)" class="space-y-5">
+        <div>
+          <label class="block text-sm font-medium text-ink mb-1.5">Email</label>
+          <div class="relative">
+            <i class="fas fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted text-sm"></i>
+            <input type="email" id="admin-email" required placeholder="admin@bookvault.com"
+              class="w-full pl-10 pr-4 py-3 border border-slate-200 rounded-xl text-sm bg-surface-muted">
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-ink mb-1.5">Password</label>
+          <div class="relative">
+            <i class="fas fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted text-sm"></i>
+            <input type="password" id="admin-password" required placeholder="Enter password"
+              class="w-full pl-10 pr-4 py-3 border border-slate-200 rounded-xl text-sm bg-surface-muted">
+          </div>
+        </div>
+        <button type="submit" class="w-full btn-primary text-white font-semibold py-3 rounded-xl text-sm">Sign In</button>
+      </form>
+      <p class="text-center text-xs text-ink-muted mt-6">Demo: admin@bookvault.com / admin123</p>
+    </div>
+  </div>`;
+}
+
+function renderAdminLayout(content) {
+  const links = [
+    {id:'dashboard',icon:'fa-tachometer-alt',label:'Dashboard'},
+    {id:'books',icon:'fa-book',label:'Book Management'},
+    {id:'categories',icon:'fa-th-large',label:'Categories'},
+    {id:'rates',icon:'fa-exchange-alt',label:'Exchange Rates'}
+  ];
+  return `
+  <div class="min-h-screen bg-surface flex">
+    <!-- Sidebar -->
+    <aside class="hidden lg:flex flex-col w-64 bg-white border-r border-slate-200 fixed inset-y-0 left-0 z-40">
+      <div class="p-5 border-b border-slate-100">
+        <a href="#/" class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl btn-primary flex items-center justify-center"><i class="fas fa-book-open text-white text-sm"></i></div>
+          <span class="text-lg font-bold text-primary">Sam<span class="text-accent">Book</span></span>
+        </a>
+        <span class="text-[10px] font-medium text-ink-muted bg-surface-muted px-2 py-0.5 rounded-full mt-2 inline-block">ADMIN PANEL</span>
+      </div>
+      <nav class="flex-1 py-4">
+        ${links.map(l=>`
+          <a href="#/admin/${l.id}" class="sidebar-link flex items-center gap-3 px-5 py-3 text-sm font-medium text-ink-light ${state.adminPage===l.id?'active':''}">
+            <i class="fas ${l.icon} w-5 text-center"></i>${l.label}
+          </a>
+        `).join('')}
+      </nav>
+      <div class="p-4 border-t border-slate-100">
+        <a href="#/" class="flex items-center gap-3 px-3 py-2.5 text-sm text-ink-light hover:text-primary rounded-lg hover:bg-primary-50 transition">
+          <i class="fas fa-external-link-alt w-5 text-center"></i>View Store
+        </a>
+        <button onclick="adminLogout()" class="flex items-center gap-3 px-3 py-2.5 text-sm text-red-500 hover:text-red-600 rounded-lg hover:bg-red-50 transition w-full mt-1">
+          <i class="fas fa-sign-out-alt w-5 text-center"></i>Logout
+        </button>
+      </div>
+    </aside>
+    <!-- Mobile sidebar toggle -->
+    <div class="lg:hidden fixed bottom-4 left-4 z-50">
+      <button onclick="document.getElementById('admin-sidebar-mobile').classList.toggle('hidden')" class="w-12 h-12 rounded-full btn-primary text-white shadow-xl flex items-center justify-center">
+        <i class="fas fa-bars"></i>
+      </button>
+    </div>
+    <div id="admin-sidebar-mobile" class="hidden lg:hidden fixed inset-0 z-50">
+      <div class="absolute inset-0 bg-black/50" onclick="this.parentElement.classList.add('hidden')"></div>
+      <aside class="relative w-64 bg-white h-full shadow-2xl p-5">
+        <div class="flex items-center justify-between mb-6">
+          <span class="text-lg font-bold text-primary">Admin</span>
+          <button onclick="this.closest('#admin-sidebar-mobile').classList.add('hidden')" class="p-2"><i class="fas fa-times text-ink"></i></button>
+        </div>
+        ${links.map(l=>`
+          <a href="#/admin/${l.id}" onclick="this.closest('#admin-sidebar-mobile').classList.add('hidden')" class="flex items-center gap-3 px-4 py-3 text-sm font-medium text-ink-light rounded-lg hover:bg-primary-50 hover:text-primary transition">
+            <i class="fas ${l.icon} w-5 text-center"></i>${l.label}
+          </a>
+        `).join('')}
+        <button onclick="adminLogout()" class="flex items-center gap-3 px-4 py-3 text-sm text-red-500 w-full mt-4"><i class="fas fa-sign-out-alt w-5 text-center"></i>Logout</button>
+      </aside>
+    </div>
+    <!-- Main content -->
+    <main class="flex-1 lg:ml-64">
+      <header class="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between sticky top-0 z-30">
+        <h1 class="text-lg font-bold text-ink capitalize">${state.adminPage.replace('-',' ')}${state.adminPage==='rates'?' Management':''}</h1>
+        <div class="flex items-center gap-3">
+          <span class="text-sm text-ink-muted hidden sm:block">Admin</span>
+          <div class="w-9 h-9 rounded-full btn-primary flex items-center justify-center text-white text-sm font-bold">A</div>
+        </div>
+      </header>
+      <div class="p-6 page-enter">${content}</div>
+    </main>
+  </div>`;
+}
+
+function renderAdminDashboard() {
+  const totalBooks = store.getActiveBooks().length;
+  const totalCategories = store.categories.length;
+  const archivedBooks = store.books.filter(b=>b.archived).length;
+  const latestBooks = store.getActiveBooks().slice(-5).reverse();
+  return renderAdminLayout(`
+    <!-- Stats -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 mb-8">
+      ${[
+        ['fa-book','Total Books',totalBooks,'primary','All active books in store'],
+        ['fa-th-large','Categories',totalCategories,'accent','Book categories'],
+        ['fa-archive','Archived',archivedBooks,'red','Archived books'],
+        ['fa-download','Downloads','0','emerald','Total downloads (future)']
+      ].map(([icon,label,val,color,desc])=>`
+        <div class="stat-card bg-white rounded-2xl p-5 border border-slate-100 shadow-sm">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-xs text-ink-muted font-medium">${label}</p>
+              <p class="text-3xl font-bold text-ink mt-1">${val}</p>
+              <p class="text-xs text-ink-muted mt-1">${desc}</p>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-${color}-50 text-${color}-500 flex items-center justify-center text-lg">
+              <i class="fas ${icon}"></i>
+            </div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+    <!-- Latest Books -->
+    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h2 class="font-bold text-ink">Latest Books</h2>
+        <a href="#/admin/books" class="text-xs font-semibold text-primary-light hover:text-primary transition">Manage All</a>
+      </div>
+      <div class="divide-y divide-slate-50">
+        ${latestBooks.map(b=>`
+          <div class="flex items-center gap-4 px-6 py-3 hover:bg-surface-muted transition">
+            <img src="${getCoverUrl(b.cover_seed,60,80)}" alt="" class="w-10 h-14 rounded-lg object-cover flex-shrink-0">
+            <div class="flex-1 min-w-0">
+              <p class="text-sm font-semibold text-ink truncate">${sanitize(b.title)}</p>
+              <p class="text-xs text-ink-muted">${sanitize(b.author)} &middot; ${store.getCategoryName(b.category_id)}</p>
+            </div>
+            <span class="text-sm font-bold text-primary flex-shrink-0">${store.formatPrice(b.price_ssp)}</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+    <!-- Quick Actions -->
+    <div class="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <a href="#/admin/books" onclick="setTimeout(()=>openBookForm(),100)" class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 flex items-center gap-4 hover:border-primary-light transition group">
+        <div class="w-11 h-11 rounded-xl bg-primary-50 text-primary flex items-center justify-center group-hover:bg-primary group-hover:text-white transition"><i class="fas fa-plus"></i></div>
+        <div><p class="font-semibold text-sm text-ink">Add New Book</p><p class="text-xs text-ink-muted">Upload a new e-book</p></div>
+      </a>
+      <a href="#/admin/categories" class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 flex items-center gap-4 hover:border-accent transition group">
+        <div class="w-11 h-11 rounded-xl bg-amber-50 text-accent flex items-center justify-center group-hover:bg-accent group-hover:text-white transition"><i class="fas fa-folder-plus"></i></div>
+        <div><p class="font-semibold text-sm text-ink">Add Category</p><p class="text-xs text-ink-muted">Create a new category</p></div>
+      </a>
+      <a href="#/admin/rates" class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 flex items-center gap-4 hover:border-emerald-400 transition group">
+        <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-500 flex items-center justify-center group-hover:bg-emerald-500 group-hover:text-white transition"><i class="fas fa-exchange-alt"></i></div>
+        <div><p class="font-semibold text-sm text-ink">Update Rates</p><p class="text-xs text-ink-muted">Change exchange rates</p></div>
+      </a>
+    </div>
+  `);
+}
+
+function renderAdminBooks() {
+  const {page,perPage} = state.adminBookPagination;
+  const allBooks = store.books;
+  const totalPages = Math.ceil(allBooks.length/perPage);
+  const paged = allBooks.slice((page-1)*perPage, page*perPage);
+  return renderAdminLayout(`
+    <div class="flex items-center justify-between mb-6 flex-wrap gap-3">
+      <p class="text-sm text-ink-muted">${allBooks.length} total books (${store.getActiveBooks().length} active, ${allBooks.filter(b=>b.archived).length} archived)</p>
+      <button onclick="openBookForm()" class="btn-primary text-white text-sm font-semibold px-5 py-2.5 rounded-xl flex items-center gap-2">
+        <i class="fas fa-plus"></i> Add Book
+      </button>
+    </div>
+    <!-- Table -->
+    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="bg-surface-muted text-ink-muted text-xs uppercase tracking-wider">
+            <tr>
+              <th class="text-left px-5 py-3 font-semibold">Book</th>
+              <th class="text-left px-5 py-3 font-semibold hidden sm:table-cell">Category</th>
+              <th class="text-left px-5 py-3 font-semibold hidden md:table-cell">Year</th>
+              <th class="text-left px-5 py-3 font-semibold">Price</th>
+              <th class="text-left px-5 py-3 font-semibold">Status</th>
+              <th class="text-right px-5 py-3 font-semibold">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-50">
+            ${paged.map(b=>`
+              <tr class="hover:bg-surface-muted/50 transition ${b.archived?'opacity-50':''}">
+                <td class="px-5 py-3">
+                  <div class="flex items-center gap-3">
+                    <img src="${getCoverUrl(b.cover_seed,40,56)}" alt="" class="w-8 h-11 rounded object-cover flex-shrink-0">
+                    <div class="min-w-0">
+                      <p class="font-semibold text-ink truncate max-w-[200px]">${sanitize(b.title)}</p>
+                      <p class="text-xs text-ink-muted">${sanitize(b.author)}</p>
+                    </div>
+                  </div>
+                </td>
+                <td class="px-5 py-3 hidden sm:table-cell"><span class="text-xs bg-primary-50 text-primary px-2 py-0.5 rounded-full">${sanitize(store.getCategoryName(b.category_id))}</span></td>
+                <td class="px-5 py-3 hidden md:table-cell text-ink-muted">${b.year}</td>
+                <td class="px-5 py-3 font-semibold text-primary">${store.formatPrice(b.price_ssp)}</td>
+                <td class="px-5 py-3">
+                  <span class="text-xs font-medium px-2.5 py-1 rounded-full ${b.archived?'bg-red-50 text-red-600':'bg-emerald-50 text-emerald-600'}">${b.archived?'Archived':'Active'}</span>
+                </td>
+                <td class="px-5 py-3 text-right">
+                  <div class="flex items-center justify-end gap-1">
+                    <button onclick="openBookForm(${b.id})" class="w-8 h-8 rounded-lg hover:bg-primary-50 text-ink-muted hover:text-primary transition flex items-center justify-center" title="Edit"><i class="fas fa-pen text-xs"></i></button>
+                    <button onclick="toggleArchiveBook(${b.id})" class="w-8 h-8 rounded-lg hover:bg-amber-50 text-ink-muted hover:text-amber-600 transition flex items-center justify-center" title="${b.archived?'Restore':'Archive'}"><i class="fas fa-${b.archived?'undo':'archive'} text-xs"></i></button>
+                    <button onclick="confirmDeleteBook(${b.id})" class="w-8 h-8 rounded-lg hover:bg-red-50 text-ink-muted hover:text-red-500 transition flex items-center justify-center" title="Delete"><i class="fas fa-trash text-xs"></i></button>
+                  </div>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+      ${totalPages>1?`<div class="px-5 py-4 border-t border-slate-100">${renderPagination(page,totalPages,'goToAdminBookPage')}</div>`:''}
+    </div>
+  `);
+}
+
+function renderAdminCategories() {
+  return renderAdminLayout(`
+    <div class="flex items-center justify-between mb-6 flex-wrap gap-3">
+      <p class="text-sm text-ink-muted">${store.categories.length} categories</p>
+      <button onclick="openCategoryForm()" class="btn-primary text-white text-sm font-semibold px-5 py-2.5 rounded-xl flex items-center gap-2">
+        <i class="fas fa-plus"></i> Add Category
+      </button>
+    </div>
+    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+      <table class="w-full text-sm">
+        <thead class="bg-surface-muted text-ink-muted text-xs uppercase tracking-wider">
+          <tr>
+            <th class="text-left px-5 py-3 font-semibold">ID</th>
+            <th class="text-left px-5 py-3 font-semibold">Category Name</th>
+            <th class="text-left px-5 py-3 font-semibold">Books</th>
+            <th class="text-right px-5 py-3 font-semibold">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-50">
+          ${store.categories.map(c=>{
+            const count = store.getCategoryCount(c.id);
+            return `
+            <tr class="hover:bg-surface-muted/50 transition">
+              <td class="px-5 py-3 text-ink-muted">#${c.id}</td>
+              <td class="px-5 py-3 font-semibold text-ink">${sanitize(c.name)}</td>
+              <td class="px-5 py-3"><span class="text-xs bg-primary-50 text-primary px-2.5 py-1 rounded-full font-medium">${count} book${count!==1?'s':''}</span></td>
+              <td class="px-5 py-3 text-right">
+                <div class="flex items-center justify-end gap-1">
+                  <button onclick="openCategoryForm(${c.id})" class="w-8 h-8 rounded-lg hover:bg-primary-50 text-ink-muted hover:text-primary transition flex items-center justify-center" title="Edit"><i class="fas fa-pen text-xs"></i></button>
+                  <button onclick="confirmDeleteCategory(${c.id})" class="w-8 h-8 rounded-lg hover:bg-red-50 text-ink-muted hover:text-red-500 transition flex items-center justify-center" title="Delete"><i class="fas fa-trash text-xs"></i></button>
+                </div>
+              </td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+  `);
+}
+
+function renderAdminRates() {
+  const currencies = [
+    {code:'USD',name:'US Dollar',flag:'$',desc:'1 USD = X SSP'},
+    {code:'UGX',name:'Ugandan Shilling',flag:'USh',desc:'1 UGX = X SSP'},
+    {code:'KES',name:'Kenyan Shilling',flag:'KSh',desc:'1 KES = X SSP'}
+  ];
+  return renderAdminLayout(`
+    <div class="mb-6">
+      <p class="text-sm text-ink-muted mb-2">Set how many SSP equal 1 unit of the target currency.</p>
+      <p class="text-sm text-ink-muted">Example: If USD rate = 1500, then SSP 15,000 = <strong>$10.00</strong></p>
+    </div>
+    <div class="grid gap-5 max-w-2xl">
+      ${currencies.map(c=>{
+        const rate = store.getRate(c.code);
+        return `
+        <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="font-bold text-ink">${c.flag} ${c.name} (${c.code})</h3>
+              <p class="text-xs text-ink-muted mt-0.5">${c.desc}</p>
+            </div>
+            <div class="text-right">
+              <p class="text-xs text-ink-muted">Current conversion</p>
+              <p class="text-sm font-semibold text-primary">SSP 15,000 = ${rate?store.formatPrice(15000,c.code):'N/A'}</p>
+            </div>
+          </div>
+          <form onsubmit="updateExchangeRate(event,'${c.code}')" class="flex items-end gap-3">
+            <div class="flex-1">
+              <label class="block text-xs font-medium text-ink-muted mb-1.5">SSP per 1 ${c.code}</label>
+              <input type="number" id="rate-${c.code}" value="${rate?rate.rate:''}" step="any" min="0.001" required
+                class="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm bg-surface-muted" placeholder="e.g. 1500">
+            </div>
+            <button type="submit" class="btn-primary text-white text-sm font-semibold px-5 py-2.5 rounded-xl flex-shrink-0">Update</button>
+          </form>
+        </div>`;
+      }).join('')}
+    </div>
+    <!-- Preview -->
+    <div class="mt-8 bg-white rounded-2xl border border-slate-100 shadow-sm p-6 max-w-2xl">
+      <h3 class="font-bold text-ink mb-4">Price Conversion Preview</h3>
+      <div class="space-y-3">
+        ${[5000,15000,25000].map(ssp=>`
+          <div class="flex items-center justify-between py-2 border-b border-slate-50 last:border-0">
+            <span class="text-sm text-ink-light">SSP ${ssp.toLocaleString()}</span>
+            <div class="flex gap-4 text-sm">
+              ${currencies.map(c=>`<span class="font-medium text-ink">${store.formatPrice(ssp,c.code)}</span>`).join('')}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `);
+}
+
+// ===================== FORMS & MODALS =====================
+function openBookForm(bookId=null) {
+  const book = bookId ? store.getBookById(bookId) : null;
+  const isEdit = !!book;
+  state.editingBook = bookId;
+  const catOptions = store.categories.map(c=>`<option value="${c.id}" ${book&&book.category_id===c.id?'selected':''}>${sanitize(c.name)}</option>`).join('');
+  showModal(`
+    <div class="p-6">
+      <div class="flex items-center justify-between mb-6">
+        <h2 class="text-xl font-bold text-ink">${isEdit?'Edit':'Add New'} Book</h2>
+        <button onclick="closeModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 flex items-center justify-center"><i class="fas fa-times text-ink-muted"></i></button>
+      </div>
+      <form onsubmit="handleBookSubmit(event,${bookId||'null'})" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-ink-muted mb-1">Title *</label>
+            <input type="text" id="bf-title" required value="${isEdit?sanitize(book.title):''}" class="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-surface-muted" placeholder="Book title">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-ink-muted mb-1">Author *</label>
+            <input type="text" id="bf-author" required value="${isEdit?sanitize(book.author):''}" class="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-surface-muted" placeholder="Author name">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-ink-muted mb-1">Description *</label>
+          <textarea id="bf-desc" required rows="3" class="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-surface-muted resize-none" placeholder="Book description">${isEdit?sanitize(book.description):''}</textarea>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-ink-muted mb-1">ISBN</label>
+            <input type="text" id="bf-isbn" value="${isEdit?(book.isbn||''):''}" class="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-surface-muted" placeholder="978-...">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-ink-muted mb-1">Category *</label>
+            <select id="bf-cat" required class="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-surface-muted">
+              <option value="">Select</option>${catOptions}
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-ink-muted mb-1">Price (SSP) *</label>
+            <input type="number" id="bf-price" required min="0" value="${isEdit?book.price_ssp:''}" class="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-surface-muted" placeholder="25000">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-ink-muted mb-1">Publisher</label>
+            <input type="text" id="bf-pub" value="${isEdit?(book.publisher||''):''}" class="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-surface-muted">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-ink-muted mb-1">Year</label>
+            <input type="number" id="bf-year" value="${isEdit?book.year:new Date().getFullYear()}" class="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-surface-muted">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-ink-muted mb-1">Pages</label>
+            <input type="number" id="bf-pages" min="1" value="${isEdit?(book.pages||''):''}" class="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-surface-muted">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-ink-muted mb-1">Cover Seed</label>
+            <input type="text" id="bf-seed" value="${isEdit?book.cover_seed:'book'+Date.now()}" class="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-surface-muted" placeholder="unique-seed">
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-4">
+          <label class="flex items-center gap-2 px-3 py-2.5 bg-surface-muted rounded-xl cursor-pointer border border-slate-200 hover:border-primary-light transition">
+            <input type="checkbox" id="bf-featured" ${isEdit&&book.featured?'checked':''} class="w-4 h-4 text-primary rounded">
+            <span class="text-xs font-medium text-ink">Featured</span>
+          </label>
+          <label class="flex items-center gap-2 px-3 py-2.5 bg-surface-muted rounded-xl cursor-pointer border border-slate-200 hover:border-primary-light transition">
+            <input type="checkbox" id="bf-bestseller" ${isEdit&&book.bestseller?'checked':''} class="w-4 h-4 text-primary rounded">
+            <span class="text-xs font-medium text-ink">Bestseller</span>
+          </label>
+          <label class="flex items-center gap-2 px-3 py-2.5 bg-surface-muted rounded-xl cursor-pointer border border-slate-200 hover:border-primary-light transition">
+            <input type="checkbox" id="bf-new" ${isEdit&&book.new_arrival?'checked':''} class="w-4 h-4 text-primary rounded">
+            <span class="text-xs font-medium text-ink">New Arrival</span>
+          </label>
+        </div>
+        <div class="flex justify-end gap-3 pt-2">
+          <button type="button" onclick="closeModal()" class="px-5 py-2.5 rounded-xl text-sm font-medium text-ink-light border border-slate-200 hover:bg-slate-50 transition">Cancel</button>
+          <button type="submit" class="btn-primary text-white text-sm font-semibold px-6 py-2.5 rounded-xl">${isEdit?'Update':'Add'} Book</button>
+        </div>
+      </form>
+    </div>
+  `, {wide:true});
+}
+
+function handleBookSubmit(e, bookId) {
+  e.preventDefault();
+  const data = {
+    title: document.getElementById('bf-title').value.trim(),
+    author: document.getElementById('bf-author').value.trim(),
+    description: document.getElementById('bf-desc').value.trim(),
+    isbn: document.getElementById('bf-isbn').value.trim(),
+    category_id: parseInt(document.getElementById('bf-cat').value),
+    price_ssp: parseInt(document.getElementById('bf-price').value)||0,
+    publisher: document.getElementById('bf-pub').value.trim(),
+    year: parseInt(document.getElementById('bf-year').value)||new Date().getFullYear(),
+    pages: parseInt(document.getElementById('bf-pages').value)||null,
+    cover_seed: document.getElementById('bf-seed').value.trim()||'book'+Date.now(),
+    featured: document.getElementById('bf-featured').checked,
+    bestseller: document.getElementById('bf-bestseller').checked,
+    new_arrival: document.getElementById('bf-new').checked
+  };
+  if(bookId) {
+    store.updateBook(bookId, data);
+    showToast('Book updated successfully');
+  } else {
+    store.addBook(data);
+    showToast('Book added successfully');
+  }
+  closeModal();
+  render();
+}
+
+function confirmDeleteBook(id) {
+  const book = store.getBookById(id);
+  showModal(`
+    <div class="p-6 text-center">
+      <div class="w-14 h-14 rounded-full bg-red-50 text-red-500 flex items-center justify-center mx-auto mb-4"><i class="fas fa-exclamation-triangle text-2xl"></i></div>
+      <h3 class="text-lg font-bold text-ink mb-2">Delete Book</h3>
+      <p class="text-sm text-ink-muted mb-6">Are you sure you want to permanently delete "<strong>${sanitize(book.title)}</strong>"? This cannot be undone.</p>
+      <div class="flex justify-center gap-3">
+        <button onclick="closeModal()" class="px-5 py-2.5 rounded-xl text-sm font-medium text-ink-light border border-slate-200 hover:bg-slate-50 transition">Cancel</button>
+        <button onclick="deleteBook(${id})" class="bg-red-500 hover:bg-red-600 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition">Delete</button>
+      </div>
+    </div>
+  `);
+}
+function deleteBook(id) { store.deleteBook(id); closeModal(); showToast('Book deleted','warning'); render(); }
+function toggleArchiveBook(id) { store.archiveBook(id); const b=store.getBookById(id); showToast(b.archived?'Book archived':'Book restored','info'); render(); }
+
+function openCategoryForm(catId=null) {
+  const cat = catId ? store.categories.find(c=>c.id===catId) : null;
+  const isEdit = !!cat;
+  showModal(`
+    <div class="p-6">
+      <div class="flex items-center justify-between mb-6">
+        <h2 class="text-xl font-bold text-ink">${isEdit?'Edit':'Add New'} Category</h2>
+        <button onclick="closeModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 flex items-center justify-center"><i class="fas fa-times text-ink-muted"></i></button>
+      </div>
+      <form onsubmit="handleCategorySubmit(event,${catId||'null'})">
+        <div class="mb-5">
+          <label class="block text-xs font-medium text-ink-muted mb-1.5">Category Name *</label>
+          <input type="text" id="cf-name" required value="${isEdit?sanitize(cat.name):''}" class="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm bg-surface-muted" placeholder="e.g. Data Science">
+        </div>
+        <div class="flex justify-end gap-3">
+          <button type="button" onclick="closeModal()" class="px-5 py-2.5 rounded-xl text-sm font-medium text-ink-light border border-slate-200 hover:bg-slate-50 transition">Cancel</button>
+          <button type="submit" class="btn-primary text-white text-sm font-semibold px-6 py-2.5 rounded-xl">${isEdit?'Update':'Add'} Category</button>
+        </div>
+      </form>
+    </div>
+  `);
+}
+function handleCategorySubmit(e, catId) {
+  e.preventDefault();
+  const name = document.getElementById('cf-name').value.trim();
+  if(catId) { store.updateCategory(catId, name); showToast('Category updated'); }
+  else { store.addCategory(name); showToast('Category added'); }
+  closeModal(); render();
+}
+function confirmDeleteCategory(id) {
+  const cat = store.categories.find(c=>c.id===id);
+  const count = store.getCategoryCount(id);
+  showModal(`
+    <div class="p-6 text-center">
+      <div class="w-14 h-14 rounded-full bg-red-50 text-red-500 flex items-center justify-center mx-auto mb-4"><i class="fas fa-exclamation-triangle text-2xl"></i></div>
+      <h3 class="text-lg font-bold text-ink mb-2">Delete Category</h3>
+      <p class="text-sm text-ink-muted mb-2">Delete "<strong>${sanitize(cat.name)}</strong>"?</p>
+      ${count>0?`<p class="text-xs text-red-500 mb-4"><i class="fas fa-exclamation-circle mr-1"></i>Warning: ${count} book${count!==1?'s':''} in this category will become uncategorized.</p>`:'<div class="mb-4"></div>'}
+      <div class="flex justify-center gap-3">
+        <button onclick="closeModal()" class="px-5 py-2.5 rounded-xl text-sm font-medium text-ink-light border border-slate-200 hover:bg-slate-50 transition">Cancel</button>
+        <button onclick="deleteCategory(${id})" class="bg-red-500 hover:bg-red-600 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition">Delete</button>
+      </div>
+    </div>
+  `);
+}
+function deleteCategory(id) { store.deleteCategory(id); closeModal(); showToast('Category deleted','warning'); render(); }
+
+function updateExchangeRate(e, currency) {
+  e.preventDefault();
+  const rate = parseFloat(document.getElementById('rate-'+currency).value);
+  if(rate>0) { store.updateRate(currency, rate); showToast(`${currency} exchange rate updated`); render(); }
+  else { showToast('Invalid rate value','error'); }
+}
+
+function previewBook(id) {
+  const book = store.getBookById(id);
+  if(!book) return;
+  showModal(`
+    <div class="p-6">
+      <div class="flex items-center justify-between mb-5">
+        <h2 class="text-lg font-bold text-ink">Book Preview</h2>
+        <button onclick="closeModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 flex items-center justify-center"><i class="fas fa-times text-ink-muted"></i></button>
+      </div>
+      <div class="bg-surface-muted rounded-xl p-6 border border-slate-100">
+        <div class="flex items-center gap-2 mb-4">
+          <img src="${getCoverUrl(book.cover_seed,40,56)}" class="w-8 h-11 rounded object-cover">
+          <div><p class="text-sm font-bold text-ink">${sanitize(book.title)}</p><p class="text-xs text-ink-muted">${sanitize(book.author)}</p></div>
+        </div>
+        <div class="bg-white rounded-lg p-5 border border-slate-200 text-sm text-ink-light leading-relaxed font-serif" style="min-height:200px;">
+          <p class="mb-3 text-justify">${sanitize(book.description)}</p>
+          <p class="text-justify text-slate-400 italic">[ Preview content — In a full implementation, sample pages from the PDF would be displayed here using a PDF viewer component. ]</p>
+        </div>
+      </div>
+      <div class="flex justify-end mt-4">
+        <button onclick="closeModal();buyBook(${id})" class="btn-accent text-primary-dark text-sm font-semibold px-6 py-2.5 rounded-xl">Buy Full Book</button>
+      </div>
+    </div>
+  `,{wide:true});
+}
+
+function buyBook(id) {
+  const book = store.getBookById(id);
+  if(!book) return;
+  const price = store.formatPrice(book.price_ssp, state.selectedCurrency);
+  showModal(`
+    <div class="p-6 text-center">
+      <div class="w-16 h-16 rounded-full bg-accent/10 text-accent flex items-center justify-center mx-auto mb-4"><i class="fas fa-shopping-cart text-2xl"></i></div>
+      <h3 class="text-lg font-bold text-ink mb-2">Purchase Book</h3>
+      <p class="text-sm text-ink-muted mb-1">"${sanitize(book.title)}"</p>
+      <p class="text-2xl font-bold text-primary my-4">${price}</p>
+      <p class="text-xs text-ink-muted mb-6 bg-amber-50 text-amber-700 px-4 py-2.5 rounded-xl inline-block"><i class="fas fa-info-circle mr-1"></i>Online payment integration will be available in a future update.</p>
+      <div class="flex justify-center gap-3">
+        <button onclick="closeModal()" class="px-5 py-2.5 rounded-xl text-sm font-medium text-ink-light border border-slate-200 hover:bg-slate-50 transition">Close</button>
+      </div>
+    </div>
+  `);
+}
+
+// ===================== EVENT HANDLERS =====================
+function handleAdminLogin(e) {
+  e.preventDefault();
+  const email = document.getElementById('admin-email').value.trim();
+  const password = document.getElementById('admin-password').value;
+  if(email===ADMIN_CREDENTIALS.email && password===ADMIN_CREDENTIALS.password) {
+    state.adminLoggedIn = true;
+    showToast('Welcome to the admin panel');
+    navigate('/admin/dashboard');
+  } else {
+    showToast('Invalid credentials','error');
+  }
+}
+function adminLogout() { state.adminLoggedIn = false; showToast('Logged out','info'); navigate('/'); }
+function setCurrency(c) { state.selectedCurrency = c; render(); }
+function toggleMobileMenu() {
+  const menu = document.getElementById('mobile-menu');
+  if(menu) { menu.classList.toggle('closed'); menu.classList.toggle('open'); }
+}
+function goToBooksPage(p) { state.pagination.page = p; render(); window.scrollTo({top:0,behavior:'smooth'}); }
+function goToAdminBookPage(p) { state.adminBookPagination.page = p; render(); }
+
+// ===================== SEARCH =====================
+const handleSearch = debounce(function(query) {
+  state.searchQuery = query;
+  const dropdown = document.getElementById('search-dropdown');
+  if(!dropdown) return;
+  if(!query.trim()) { dropdown.classList.add('hidden'); return; }
+  const results = store.searchBooks(query).slice(0,6);
+  if(!results.length) {
+    dropdown.innerHTML = `<div class="p-5 text-center text-sm text-ink-muted"><i class="fas fa-search mb-2 text-lg"></i><p>No results found</p></div>`;
+  } else {
+    dropdown.innerHTML = results.map(b=>`
+      <a href="#/book/${b.id}" class="flex items-center gap-3 px-4 py-3 hover:bg-surface-muted transition border-b border-slate-50 last:border-0" onclick="closeSearchDropdown()">
+        <img src="${getCoverUrl(b.cover_seed,40,56)}" class="w-8 h-11 rounded object-cover flex-shrink-0">
+        <div class="flex-1 min-w-0">
+          <p class="text-sm font-semibold text-ink truncate">${sanitize(b.title)}</p>
+          <p class="text-xs text-ink-muted">${sanitize(b.author)}</p>
+        </div>
+        <span class="text-xs font-bold text-primary flex-shrink-0">${store.formatPrice(b.price_ssp, state.selectedCurrency)}</span>
+      </a>
+    `).join('') + `<a href="#/books" class="block px-4 py-2.5 text-xs font-semibold text-primary text-center hover:bg-primary-50 transition border-t border-slate-100" onclick="closeSearchDropdown()">View all results</a>`;
+  }
+  dropdown.classList.remove('hidden');
+}, 200);
+
+function closeSearchDropdown() {
+  const d = document.getElementById('search-dropdown');
+  if(d) d.classList.add('hidden');
+}
+
+// ===================== ROUTER =====================
+function navigate(path) {
+  window.location.hash = path;
+}
+
+function parseRoute() {
+  const hash = window.location.hash.slice(1) || '/';
+  // Admin routes
+  if(hash.startsWith('/admin/')) {
+    const sub = hash.slice(7);
+    if(!state.adminLoggedIn) { state.currentPage = 'admin-login'; return; }
+    state.currentPage = 'admin';
+    state.adminPage = sub || 'dashboard';
+    return;
+  }
+  if(hash==='/admin') {
+    if(state.adminLoggedIn) { state.currentPage='admin'; state.adminPage='dashboard'; }
+    else { state.currentPage='admin-login'; }
+    return;
+  }
+  // Book detail
+  const bookMatch = hash.match(/^\/book\/(\d+)$/);
+  if(bookMatch) { state.currentPage='book-detail'; state.currentBookId=parseInt(bookMatch[1]); return; }
+  // Books listing
+  if(hash.startsWith('/books')) { state.currentPage='books'; state.pagination.page=1; return; }
+  // Home
+  state.currentPage = 'home';
+}
+
+function render() {
+  const app = document.getElementById('app');
+  parseRoute();
+
+  switch(state.currentPage) {
+    case 'home':
+      app.innerHTML = renderNavbar() + renderHomePage() + renderFooter();
+      break;
+    case 'books':
+      app.innerHTML = renderNavbar() + renderBooksPage() + renderFooter();
+      break;
+    case 'book-detail':
+      app.innerHTML = renderNavbar() + renderBookDetailPage(state.currentBookId) + renderFooter();
+      break;
+    case 'admin-login':
+      app.innerHTML = renderAdminLogin();
+      break;
+    case 'admin':
+      switch(state.adminPage) {
+        case 'dashboard': app.innerHTML = renderAdminDashboard(); break;
+        case 'books': app.innerHTML = renderAdminBooks(); break;
+        case 'categories': app.innerHTML = renderAdminCategories(); break;
+        case 'rates': app.innerHTML = renderAdminRates(); break;
+        default: app.innerHTML = renderAdminDashboard();
+      }
+      break;
+    default:
+      app.innerHTML = renderNavbar() + renderHomePage() + renderFooter();
+  }
+
+  // Attach search listeners
+  const searchInput = document.getElementById('search-input');
+  if(searchInput) {
+    searchInput.addEventListener('input', (e) => handleSearch(e.target.value));
+    searchInput.addEventListener('focus', () => { if(state.searchQuery) handleSearch(state.searchQuery); });
+    searchInput.addEventListener('keydown', (e) => { if(e.key==='Escape') closeSearchDropdown(); });
+  }
+  const mobileSearch = document.getElementById('mobile-search-input');
+  if(mobileSearch) {
+    mobileSearch.addEventListener('input', (e) => {
+      state.searchQuery = e.target.value;
+      if(e.target.value.trim()) { navigate('/books'); }
+    });
+  }
+  // Close search dropdown on outside click
+  document.addEventListener('click', (e) => {
+    const wrapper = document.getElementById('search-wrapper');
+    if(wrapper && !wrapper.contains(e.target)) closeSearchDropdown();
+  });
+}
+
+// ===================== INIT =====================
+window.addEventListener('hashchange', render);
+window.addEventListener('DOMContentLoaded', () => {
+  render();
+});
+
+// Make functions globally available for inline event handlers
+window.navigate = navigate;
+window.setCurrency = setCurrency;
+window.toggleMobileMenu = toggleMobileMenu;
+window.goToBooksPage = goToBooksPage;
+window.goToAdminBookPage = goToAdminBookPage;
+window.handleAdminLogin = handleAdminLogin;
+window.adminLogout = adminLogout;
+window.openBookForm = openBookForm;
+window.handleBookSubmit = handleBookSubmit;
+window.confirmDeleteBook = confirmDeleteBook;
+window.deleteBook = deleteBook;
+window.toggleArchiveBook = toggleArchiveBook;
+window.openCategoryForm = openCategoryForm;
+window.handleCategorySubmit = handleCategorySubmit;
+window.confirmDeleteCategory = confirmDeleteCategory;
+window.deleteCategory = deleteCategory;
+window.updateExchangeRate = updateExchangeRate;
+window.previewBook = previewBook;
+window.buyBook = buyBook;
+window.closeModal = closeModal;
+window.closeSearchDropdown = closeSearchDropdown;
+</script>
+</body>
+</html>
